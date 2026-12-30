@@ -1,11 +1,9 @@
 {
- "id": "./",
  "name": "공부방",
  "short_name": "공부방",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "orientation": "any",
  "background_color": "#fffaf0",
  "theme_color": "#fffaf0",
  "lang": "ko",
