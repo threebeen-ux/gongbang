@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>공부방</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#fffaf0"><meta name="mobile-web-app-capable" content="yes"><style>html,body{margin:0;height:100%;background:#fffaf0;color:#2a2320;font-family:sans-serif}#ld{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:14px;font-size:24px;padding:20px}#ld button{font-size:20px;min-height:52px;border-radius:14px;border:2px solid #2a2320;background:#fff}</style></head><body><div id="ld"><b>공부방</b><span id="lm">여는 중이에요</span></div>
+<script>(()=>{
+// 자료 자리 번호는 처음 여는 주소의 # 뒤로 받아 기기에만 담아 둔다
+const K=(/^#k=([\w-]{40,})$/.exec(location.hash)||[])[1];if(K)try{localStorage.setItem('gb-k',K)}catch{}
+const key=K||localStorage.getItem('gb-k');
+const run=async(f,...a)=>{const c=new AbortController,t=setTimeout(()=>c.abort(),f==='app'?9e4:25e3);try{const r=await fetch('https://script.google.com/macros/s/'+key+'/exec',{method:'POST',body:JSON.stringify({f,a}),credentials:'omit',signal:c.signal});if(!r.ok)throw Error('응답 '+r.status);const o=await r.json();if(o.e)throw Error(o.e);return o.r}finally{clearTimeout(t)}},wait=n=>new Promise(r=>setTimeout(r,n));
+// 화면 파일은 기기에 담아 두고, 바뀌었을 때만 새로 받는다
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('gb-app',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=no}),
+ get=async()=>{try{const d=await idb();return await new Promise((ok,no)=>{const q=d.transaction('f').objectStore('f').get('app');q.onsuccess=()=>ok(q.result);q.onerror=no})}catch{return null}},
+ put=async v=>{try{const d=await idb();d.transaction('f','readwrite').objectStore('f').put(v,'app')}catch{}};
+// 기록: 시트에 저장한다. 안 되면 기기에 남겨 두었다가 다시 보낸다
+const docs={},subs=[],Q=()=>{try{return JSON.parse(localStorage.getItem('gb-q'))||{}}catch{return{}}},setQ=q=>{try{localStorage.setItem('gb-q',JSON.stringify(q))}catch{}},meta={fromCache:false,hasPendingWrites:false};
+const snap=p=>({data:()=>docs[p]&&JSON.parse(JSON.stringify(docs[p])),metadata:meta}),fire=()=>{for(const f of subs)try{f()}catch(e){console.error(e)}};
+const take=r=>{let ch=0;for(const p in r)if(!docs[p]||(r[p].t||0)>(docs[p].t||0)){docs[p]=r[p];ch=1}return ch};
+let ready=null,busy=null;const load=()=>ready=run('load').then(r=>take(JSON.parse(r)));
+const flush=()=>busy??=(async()=>{try{for(const p in Q()){const v=Q()[p];await run('save',p,JSON.stringify(v));const q=Q();if(q[p]&&q[p].t===v.t){delete q[p];setQ(q)}}}finally{busy=null}})();
+const save=async(p,d)=>{docs[p]=JSON.parse(JSON.stringify(d));const q=Q();q[p]=docs[p];setQ(q);for(const n of[0,1500,5000]){if(n)await wait(n);try{await flush();if(!Q()[p])return}catch{}}throw Error('아직 저장 못 함')};
+const col={orderBy:()=>col,limit:()=>col,onSnapshot(f){const g=()=>f({docs:Object.keys(docs).filter(p=>p.startsWith('day/')).map(snap),metadata:meta});subs.push(g);ready.then(g,()=>{})}};
+const db={doc:p=>({set:d=>save(p,d),onSnapshot(f){const g=()=>f(snap(p));subs.push(g);ready.then(g,()=>{})}}),collection:()=>col};
+window.claude={use:async n=>n==='db'?db:null};
+const again=()=>{if(document.hidden)return;if(Object.keys(Q()).length)flush().catch(()=>{});load().then(c=>{if(c)fire()},()=>{})};
+document.addEventListener('visibilitychange',again);addEventListener('online',again);setInterval(again,12e4);
+const show=h=>{const d=new DOMParser().parseFromString(h,'text/html'),s=[...d.querySelectorAll('script')];s.forEach(x=>x.remove());for(const x of d.head.querySelectorAll('link[rel=stylesheet],style'))document.head.append(document.importNode(x,true));document.body.innerHTML=d.body.innerHTML;for(const x of s){const e=document.createElement('script');e.textContent=x.textContent;document.body.append(e)}};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{if(!key){document.getElementById('lm').textContent='처음 받은 주소로 한 번 열어 주세요.';return}load().catch(()=>{});const old=await get();let v=null;try{v=await Promise.race([run('ver'),wait(old?8e3:3e4).then(()=>null)])}catch{}
+ if(old&&(!v||v===old.v))return show(old.h);
+ try{const h=await run('app');if(!h||h.length<1e5)throw Error('빈 화면');put({v,h});show(h)}catch(e){if(old)return show(old.h);document.getElementById('lm').textContent='인터넷이 잘 안 돼요. ';const b=document.createElement('button');b.textContent='다시 열기';b.onclick=()=>{b.remove();location.reload()};document.getElementById('ld').append(b);console.error(e)}})()
+})()</script></body></html>
